@@ -180,13 +180,13 @@ The integration provides custom services to control the device. Below are some k
     ```
 
 - **`hysen2pfc.set_preset_mode`**:
-  - Sets the preset mode (`Today`, `Workdays`, `Sixdays`, `Fullweek`).
+  - Sets the preset mode (`today`, `workdays`, `sixdays`, `fullweek`).
   - Example:
     ```yaml
     service: hysen2pfc.set_preset_mode
     data:
       entity_id: climate.living_room_hysen
-      preset_mode: Workdays
+      preset_mode: workdays
     ```
 
 - **`hysen2pfc.set_time`**:

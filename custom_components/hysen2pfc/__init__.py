@@ -582,12 +582,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             target:
               entity_id: climate.office
             data:
-              preset_mode: Today
+              preset_mode: today
             or
             service: hysen2pfc.set_preset_mode
             data:
               entity_id: climate.office
-              preset_mode: Today
+              preset_mode: today
         """
 
         entity_ids = service_call.data.get('entity_id')
@@ -613,6 +613,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 translation_placeholders={"preset_mode": str(preset_mode)},
             )
         
+        # Preset values are lowercase; accept legacy "Today", "Workdays", ...
+        preset_mode = str(preset_mode).lower()
+
         # Ensure entity_ids is a list
         if isinstance(entity_ids, str):
             entity_ids = [entity_ids]
