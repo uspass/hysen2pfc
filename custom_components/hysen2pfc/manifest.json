@@ -5,7 +5,7 @@
   "documentation": "https://github.com/uspass/hysen2pfc/blob/master/README.md",
   "issue_tracker": "https://github.com/uspass/hysen2pfc/issues",
   "iot_class": "local_polling",
-  "requirements": ["hysen==0.4.12"],
+  "requirements": ["hysen==0.4.13"],
   "dependencies": [],
   "codeowners": ["@uspass"],
   "config_flow": true,
