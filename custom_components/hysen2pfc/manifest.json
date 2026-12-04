@@ -11,7 +11,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/uspass/hysen2pfc/issues",
   "requirements": [
-    "hysen==0.4.13"
+    "hysen==0.4.14"
   ],
-  "version": "1.2.02"
+  "version": "1.2.03"
 }
