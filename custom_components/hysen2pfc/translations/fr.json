@@ -1,6 +1,7 @@
 {
   "config": {
     "error": {
+      "invalid_host": "Adresse IP invalide. Saisissez l'adresse IPv4 de l'appareil (ex. : 192.168.1.50).",
       "invalid_mac": "Format d'adresse MAC invalide. Fournissez une adresse MAC hexadécimale valide de 12 caractères (ex. : '00:1A:2B:3C:4D:5E').",
       "device_already_configured": "Un appareil avec cette adresse MAC est déjà configuré.",
       "unknown": "Une erreur inattendue s'est produite lors de la configuration.",

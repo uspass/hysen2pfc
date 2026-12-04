@@ -29,6 +29,7 @@ entry with the device's service type before HA will call it.
 
 import logging
 import binascii
+import ipaddress
 import socket
 import time as _time
 import voluptuous as vol
@@ -55,11 +56,15 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# UDP timeout per request, in seconds. Bounded so an offline device cannot
+# hold an executor thread for minutes (each poll retries up to 3 times).
+TIMEOUT_VALIDATOR = vol.All(vol.Coerce(int), vol.Range(min=1, max=30))
+
 # Initial form: only IP and name — MAC is auto-detected
 DATA_SCHEMA_HOST = vol.Schema({
     vol.Required(CONF_HOST): str,
     vol.Optional(CONF_NAME, default=DEFAULT_NAME): str,
-    vol.Optional(CONF_TIMEOUT, default=DEFAULT_TIMEOUT): int,
+    vol.Optional(CONF_TIMEOUT, default=DEFAULT_TIMEOUT): TIMEOUT_VALIDATOR,
 })
 
 # Shown only when MAC auto-detection fails
@@ -72,7 +77,7 @@ DATA_SCHEMA_FULL = vol.Schema({
     vol.Required(CONF_HOST): str,
     vol.Required(CONF_MAC): str,
     vol.Optional(CONF_NAME, default=DEFAULT_NAME): str,
-    vol.Optional(CONF_TIMEOUT, default=DEFAULT_TIMEOUT): int,
+    vol.Optional(CONF_TIMEOUT, default=DEFAULT_TIMEOUT): TIMEOUT_VALIDATOR,
 })
 
 
@@ -135,6 +140,20 @@ class Hysen2pfcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             host = user_input[CONF_HOST].strip()
             name = user_input.get(CONF_NAME, DEFAULT_NAME)
             timeout = user_input.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)
+
+            # Broadlink devices are reached by IPv4 address only (the ARP
+            # lookup also matches on the IP), so reject anything else.
+            try:
+                host = str(ipaddress.IPv4Address(host))
+            except ValueError:
+                errors["base"] = "invalid_host"
+                return self.async_show_form(
+                    step_id="user",
+                    data_schema=self.add_suggested_values_to_schema(
+                        DATA_SCHEMA_HOST, user_input
+                    ),
+                    errors=errors,
+                )
 
             # Check for existing entry with same host
             for entry in self._async_current_entries():
@@ -319,7 +338,7 @@ class Hysen2pfcOptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_TIMEOUT,
                     default=opts.get(CONF_TIMEOUT, data.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)),
-                ): int,
+                ): TIMEOUT_VALIDATOR,
                 vol.Optional(
                     CONF_UPDATE_INTERVAL,
                     default=opts.get(CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL),
