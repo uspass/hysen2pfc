@@ -11,7 +11,9 @@ import logging
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC
 from homeassistant.core import callback
-from .const import DOMAIN
+from homeassistant.exceptions import HomeAssistantError
+from .const import DOMAIN, EVENT_COMMAND
+from .messages import async_preload_logbook_translations
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,7 +62,15 @@ class HysenEntity(CoordinatorEntity):
             "configuration_url": f"http://{self._host}",
         }
 
-    async def _async_try_command(self, error_msg: str, func, *args) -> bool:
+    async def _async_try_command(
+        self,
+        error_msg: str,
+        func,
+        *args,
+        log_key: str | None = None,
+        log_placeholders: dict[str, str] | None = None,
+        log_message: str | None = None,
+    ) -> None:
         """Execute a blocking device command in the executor and refresh state.
 
         Runs the provided callable in a thread pool executor (to avoid
@@ -69,21 +79,50 @@ class HysenEntity(CoordinatorEntity):
         reflect the new state.
 
         Args:
-            error_msg: Message logged at ERROR level if the command fails.
+            error_msg: Message logged/raised if the command fails.
             func: Blocking callable (e.g. device.set_fan_mode).
             *args: Positional arguments forwarded to func.
+            log_key: If given, an EVENT_COMMAND event is fired after the
+                command succeeds so the change appears in the Activity /
+                logbook (see logbook.py). It names a translation under
+                "exceptions" in translations/*.json (e.g.
+                "logbook_target_temperature"); the logbook renders it in the
+                system language. Use it only for changes that are not an
+                entity *state* change (those are logged by HA already).
+            log_placeholders: Values for the placeholders of log_key.
+            log_message: English fallback text used if no translation is
+                available.
 
-        Returns:
-            True if the command succeeded, False otherwise.
+        Raises:
+            HomeAssistantError: If the device command fails (network error,
+                or the hysen library rejecting the value with ValueError).
+                Raising makes the failure visible in the UI and in
+                automations instead of silently appearing to succeed.
         """
         try:
             await self.hass.async_add_executor_job(func, *args)
-            # Allow the device firmware to apply the change before polling.
-            await asyncio.sleep(0.2)
-            # async_refresh is immediate (not debounced), ensuring all
-            # entities update in the same event loop cycle.
-            await self.coordinator.async_refresh()
-            return True
         except Exception as exc:
             _LOGGER.error("[%s] %s: %s", self._host, error_msg, exc)
-            return False
+            raise HomeAssistantError(f"{error_msg}: {exc}") from exc
+        if log_key:
+            # Make sure the translations used by logbook.py (a synchronous
+            # callback that can only read the cache) are loaded.
+            await async_preload_logbook_translations(self.hass)
+            # Reuse the service call's context so the logbook attributes the
+            # entry to the user/automation that triggered it.
+            self.hass.bus.async_fire(
+                EVENT_COMMAND,
+                {
+                    "entity_id": self.entity_id,
+                    "key": log_key,
+                    "placeholders": log_placeholders or {},
+                    "message": log_message or log_key,
+                },
+                context=self._context,
+            )
+        # Allow the device firmware to apply the change before polling.
+        await asyncio.sleep(0.2)
+        # async_refresh is immediate (not debounced), ensuring all
+        # entities update in the same event loop cycle. Refresh errors are
+        # handled by the coordinator (entities become unavailable).
+        await self.coordinator.async_refresh()

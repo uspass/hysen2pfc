@@ -3,42 +3,27 @@ Sensor platform for the Hysen 2 Pipe Fan Coil integration.
 
 Provides the following sensors:
 - HysenTimeValveOnSensor  — cumulative seconds the valve has been open.
-- HysenDeviceTimeSensor   — the device's internal clock (date/time/weekday).
 - HysenIPSensor           — device IP address (diagnostic).
 - HysenMACSensor          — device MAC address (diagnostic).
+
+The device clock used to be a "Device Time" sensor; its state changed on
+every poll and flooded the Activity/logbook. It is now exposed as attributes
+of the "Device Time Now" button (see button.py).
 """
 
 import logging
 from homeassistant.core import HomeAssistant
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, Platform
+from homeassistant.helpers import entity_registry as er
 from .const import (
     DOMAIN,
     UnitOfTime,
     DATA_KEY_TIME_VALVE_ON,
-    DATA_KEY_CLOCK_HOUR,
-    DATA_KEY_CLOCK_MINUTE,
-    DATA_KEY_CLOCK_SECOND,
-    DATA_KEY_CLOCK_WEEKDAY,
-    ATTR_TIME_VALVE_ON,
-    HYSEN2PFC_WEEKDAY_MONDAY,
-    HYSEN2PFC_WEEKDAY_SUNDAY,
 )
 from .entity import HysenEntity
 
 _LOGGER = logging.getLogger(__name__)
-
-# Maps the device's numeric weekday (starting from HYSEN2PFC_WEEKDAY_MONDAY)
-# to a human-readable name used in the Device Time sensor state.
-WEEKDAY_MAP = {
-    HYSEN2PFC_WEEKDAY_MONDAY: "Monday",
-    HYSEN2PFC_WEEKDAY_MONDAY + 1: "Tuesday",
-    HYSEN2PFC_WEEKDAY_MONDAY + 2: "Wednesday",
-    HYSEN2PFC_WEEKDAY_MONDAY + 3: "Thursday",
-    HYSEN2PFC_WEEKDAY_MONDAY + 4: "Friday",
-    HYSEN2PFC_WEEKDAY_MONDAY + 5: "Saturday",
-    HYSEN2PFC_WEEKDAY_SUNDAY: "Sunday",
-}
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities) -> None:
@@ -50,9 +35,18 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         async_add_entities: Callback used to register new entities with HA.
     """
     device_data = hass.data[DOMAIN][config_entry.entry_id]
+
+    # Remove the registry entry of the retired "Device Time" sensor so it
+    # does not linger as an orphaned/unavailable entity after upgrading.
+    ent_reg = er.async_get(hass)
+    if old_entity_id := ent_reg.async_get_entity_id(
+        Platform.SENSOR, DOMAIN, f"{device_data['mac']}_device_time"
+    ):
+        _LOGGER.debug("Removing retired entity %s", old_entity_id)
+        ent_reg.async_remove(old_entity_id)
+
     async_add_entities([
         HysenTimeValveOnSensor(device_data),
-        HysenDeviceTimeSensor(device_data),
         HysenIPSensor(device_data),
         HysenMACSensor(device_data),
     ])
@@ -87,77 +81,6 @@ class HysenTimeValveOnSensor(HysenEntity, SensorEntity):
             Integer seconds, or None if the value is not yet available.
         """
         return self.coordinator.data.get(DATA_KEY_TIME_VALVE_ON)
-
-
-class HysenDeviceTimeSensor(HysenEntity, SensorEntity):
-    """Sensor showing the device's internal clock as a formatted string.
-
-    State format: "Weekday HH:MM:SS" (e.g. "Monday 14:05:30").
-    Extra state attributes expose individual components (hour, minute,
-    second, weekday, weekday_name) for use in templates and automations.
-
-    Note: The device clock is read once per coordinator poll (default 30 s),
-    so the displayed time will lag by up to that interval.
-    """
-
-    def __init__(self, device_data: dict) -> None:
-        """Initialise the device time sensor.
-
-        Args:
-            device_data: Device-specific data dict from hass.data[DOMAIN].
-        """
-        super().__init__(device_data["coordinator"], device_data)
-        self._attr_unique_id = f"{device_data['mac']}_device_time"
-        self._attr_name = f"{device_data['name']} Device Time"
-        self._attr_icon = "mdi:clock"
-
-    @property
-    def native_value(self):
-        """Return the device time as a human-readable string.
-
-        Returns:
-            String in the format "Weekday HH:MM:SS", or None if any
-            component is missing from the coordinator data.
-        """
-        hour = self.coordinator.data.get(DATA_KEY_CLOCK_HOUR)
-        minute = self.coordinator.data.get(DATA_KEY_CLOCK_MINUTE)
-        second = self.coordinator.data.get(DATA_KEY_CLOCK_SECOND)
-        weekday = self.coordinator.data.get(DATA_KEY_CLOCK_WEEKDAY)
-
-        if None in (hour, minute, second, weekday):
-            return None
-
-        time_str = f"{hour:02d}:{minute:02d}:{second:02d}"
-        weekday_str = WEEKDAY_MAP.get(weekday, "Unknown")
-        return f"{weekday_str} {time_str}"
-
-    @property
-    def extra_state_attributes(self) -> dict:
-        """Return individual time components as separate attributes.
-
-        Exposes hour, minute, second, weekday (numeric) and weekday_name
-        so that templates can compare or format individual fields without
-        parsing the state string.
-
-        Returns:
-            Dict with time component keys, or an empty dict if data is
-            incomplete.
-        """
-        hour = self.coordinator.data.get(DATA_KEY_CLOCK_HOUR)
-        minute = self.coordinator.data.get(DATA_KEY_CLOCK_MINUTE)
-        second = self.coordinator.data.get(DATA_KEY_CLOCK_SECOND)
-        weekday = self.coordinator.data.get(DATA_KEY_CLOCK_WEEKDAY)
-
-        if None in (hour, minute, second, weekday):
-            return {}
-
-        return {
-            "hour": hour,
-            "minute": minute,
-            "second": second,
-            "weekday": weekday,
-            "weekday_name": WEEKDAY_MAP.get(weekday, "Unknown"),
-        }
 
 
 class HysenIPSensor(HysenEntity, SensorEntity):

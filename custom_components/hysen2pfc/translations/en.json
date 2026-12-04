@@ -3,7 +3,8 @@
     "error": {
       "invalid_mac": "Invalid MAC address format. Please provide a valid 12-character hexadecimal MAC address (e.g., '00:1A:2B:3C:4D:5E').",
       "device_already_configured": "A device with this MAC address is already configured.",
-      "unknown": "An unexpected error occurred during configuration."
+      "unknown": "An unexpected error occurred during configuration.",
+      "cannot_connect": "Failed to connect to the device. Check the IP address, MAC address and that the device is online."
     },
     "step": {
       "user": {
@@ -28,42 +29,27 @@
         "data": {
           "name": "Device Name"
         }
-      },
-      "zeroconf_confirm": {
-        "title": "Confirm Hysen Device",
-        "description": "Configure the device found at {host} (MAC: {mac}).",
+      }
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "no_mac": "The discovered device did not report a MAC address.",
+      "invalid_mac": "The device reported an invalid MAC address."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hysen 2 Pipe Fan Coil options",
+        "description": "Changing these options reloads the integration.",
         "data": {
-          "name": "Device Name"
+          "timeout": "Connection timeout (seconds)",
+          "update_interval": "Polling interval (seconds)",
+          "sync_clock": "Sync device clock daily",
+          "sync_hour": "Clock sync hour (0-23)"
         }
       }
     }
-  },
-  "errors": {
-    "missing_or_invalid_entity_id": "Missing or invalid entity_id ({entity_ids})",
-    "missing_or_invalid_hvac_mode": "Missing or invalid hvac_mode: {hvac_mode}",
-    "fan_only_with_auto_fan": "HVAC mode {hvac_mode} is not allowed when fan mode is auto. Set fan mode to low, medium, or high first.",
-    "invalid_hvac_mode": "Invalid HVAC mode: {hvac_mode}. Valid modes are: {valid_modes}.",
-    "missing_or_invalid_fan_mode": "Missing or invalid fan_mode: {fan_mode}",
-    "auto_fan_with_fan_only": "Fan mode {fan_mode} is not allowed when HVAC mode is fan_only. Set HVAC mode to off, heat, or cool first.",
-    "invalid_fan_mode": "Invalid fan mode: {fan_mode}. Valid fan modes are: {valid_modes}.",
-    "missing_or_invalid_temperature": "Missing or invalid temperature ({temperature}).",
-    "missing_or_invalid_preset_mode": "Missing or invalid preset mode: {preset_mode}.",
-    "invalid_entity_id_type": "Entity ID must be a string or a list of strings, got {entity_ids}",
-    "no_valid_entity_ids": "No valid entity IDs provided.",
-    "invalid_preset_mode": "Invalid preset mode: {preset_mode}. Valid modes are: {valid_modes}.",
-    "invalid_temperature": "Temperature {temperature}\u00b0C is out of range. Valid range is {min_temp} to {max_temp}\u00b0C.",
-    "invalid_temperature_type": "Invalid temperature value: {temperature} (expected a number).",
-    "missing_temperature_range": "Device temperature range is not set.",
-    "temperature_out_of_range": "Temperature {temperature}\u00b0C is out of range for {entity_id}. Valid range is {min_temp} to {max_temp}\u00b0C.",
-    "cooling_max_below_target": "Cooling max temperature must not be lower than the current target temperature.",
-    "cooling_max_below_min": "Cooling max temperature must not be lower than cooling min temperature.",
-    "heating_max_below_target": "Heating max temperature must not be lower than the current target temperature.",
-    "heating_max_below_min": "Heating max temperature must not be lower than heating min temperature.",
-    "cooling_min_above_target": "Cooling min temperature must not be higher than the current target temperature.",
-    "cooling_min_above_max": "Cooling min temperature must not be higher than cooling max temperature.",
-    "heating_min_above_target": "Heating min temperature must not be higher than the current target temperature.",
-    "heating_min_above_max": "Heating min temperature must not be higher than heating max temperature.",
-    "invalid_hvac_mode_for_temp": "Cannot set temperature limit in {hvac_mode} mode."
   },
   "services": {
     "set_key_lock": {
@@ -112,7 +98,7 @@
       "fields": {
         "temperature": {
           "name": "Temperature",
-          "description": "Set the target temperature in Celsius (between 10 and 40\u00b0C)."
+          "description": "Set the target temperature in Celsius (between 10 and 40°C)."
         }
       }
     },
@@ -130,7 +116,7 @@
       "fields": {
         "hysteresis": {
           "name": "Hysteresis",
-          "description": "Set the hysteresis value: '0.5' or '1' (in \u00b0C)."
+          "description": "Set the hysteresis value: '0.5' or '1' (in °C)."
         }
       }
     },
@@ -140,7 +126,7 @@
       "fields": {
         "calibration": {
           "name": "Calibration",
-          "description": "Set the calibration value (between -5.0 and 5.0, in 0.1\u00b0C steps)."
+          "description": "Set the calibration value (between -5.0 and 5.0, in 0.1°C steps)."
         }
       }
     },
@@ -150,7 +136,7 @@
       "fields": {
         "max_temp": {
           "name": "Maximum Temperature",
-          "description": "Set the maximum temperature (between 10 and 40\u00b0C, must be at least target temperature)."
+          "description": "Set the maximum temperature (between 10 and 40°C, must be at least target temperature)."
         }
       }
     },
@@ -160,7 +146,7 @@
       "fields": {
         "min_temp": {
           "name": "Minimum Temperature",
-          "description": "Set the minimum temperature (between 10 and 40\u00b0C, must not exceed target temperature)."
+          "description": "Set the minimum temperature (between 10 and 40°C, must not exceed target temperature)."
         }
       }
     },
@@ -188,17 +174,13 @@
       "name": "Set Time",
       "description": "Sets the device time or synchronizes it with the system time.",
       "fields": {
-        "now": {
-          "name": "Now",
-          "description": "Set the time to the current system time."
+        "device_time": {
+          "name": "Device time",
+          "description": "The time to set (HH:MM:SS)."
         },
-        "time": {
-          "name": "Time",
-          "description": "Set a specific time in HH:MM:SS format."
-        },
-        "weekday": {
-          "name": "Weekday",
-          "description": "Set the weekday (1 = Monday, 7 = Sunday)."
+        "device_weekday": {
+          "name": "Device weekday",
+          "description": "The weekday to set (1 = Monday, 7 = Sunday)."
         }
       }
     },
@@ -279,6 +261,128 @@
         "slot2_stop_time": {
           "name": "Slot 2 Stop Time",
           "description": "Set the stop time for the second period in HH:MM format."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "missing_or_invalid_entity_id": {
+      "message": "Missing or invalid entity_id ({entity_ids})"
+    },
+    "missing_or_invalid_hvac_mode": {
+      "message": "Missing or invalid hvac_mode: {hvac_mode}"
+    },
+    "fan_only_with_auto_fan": {
+      "message": "HVAC mode {hvac_mode} is not allowed when fan mode is auto. Set fan mode to low, medium, or high first."
+    },
+    "invalid_hvac_mode": {
+      "message": "Invalid HVAC mode: {hvac_mode}. Valid modes are: {valid_modes}."
+    },
+    "missing_or_invalid_fan_mode": {
+      "message": "Missing or invalid fan_mode: {fan_mode}"
+    },
+    "auto_fan_with_fan_only": {
+      "message": "Fan mode {fan_mode} is not allowed when HVAC mode is fan_only. Set HVAC mode to off, heat, or cool first."
+    },
+    "invalid_fan_mode": {
+      "message": "Invalid fan mode: {fan_mode}. Valid fan modes are: {valid_modes}."
+    },
+    "missing_or_invalid_temperature": {
+      "message": "Missing or invalid temperature ({temperature})."
+    },
+    "missing_or_invalid_preset_mode": {
+      "message": "Missing or invalid preset mode: {preset_mode}."
+    },
+    "invalid_entity_id_type": {
+      "message": "Entity ID must be a string or a list of strings, got {entity_ids}"
+    },
+    "no_valid_entity_ids": {
+      "message": "No valid entity IDs provided."
+    },
+    "invalid_preset_mode": {
+      "message": "Invalid preset mode: {preset_mode}. Valid modes are: {valid_modes}."
+    },
+    "invalid_temperature": {
+      "message": "Temperature {temperature}°C is out of range. Valid range is {min_temp} to {max_temp}°C."
+    },
+    "invalid_temperature_type": {
+      "message": "Invalid temperature value: {temperature} (expected a number)."
+    },
+    "missing_temperature_range": {
+      "message": "Device temperature range is not set."
+    },
+    "temperature_out_of_range": {
+      "message": "Temperature {temperature}°C is out of range for {entity_id}. Valid range is {min_temp} to {max_temp}°C."
+    },
+    "cooling_max_below_target": {
+      "message": "Cooling max temperature must not be lower than the current target temperature."
+    },
+    "cooling_max_below_min": {
+      "message": "Cooling max temperature must not be lower than cooling min temperature."
+    },
+    "heating_max_below_target": {
+      "message": "Heating max temperature must not be lower than the current target temperature."
+    },
+    "heating_max_below_min": {
+      "message": "Heating max temperature must not be lower than heating min temperature."
+    },
+    "cooling_min_above_target": {
+      "message": "Cooling min temperature must not be higher than the current target temperature."
+    },
+    "cooling_min_above_max": {
+      "message": "Cooling min temperature must not be higher than cooling max temperature."
+    },
+    "heating_min_above_target": {
+      "message": "Heating min temperature must not be higher than the current target temperature."
+    },
+    "heating_min_above_max": {
+      "message": "Heating min temperature must not be higher than heating max temperature."
+    },
+    "invalid_hvac_mode_for_temp": {
+      "message": "Cannot set temperature limit in {hvac_mode} mode."
+    },
+    "logbook_target_temperature": {
+      "message": "target temperature set to {temperature} °C"
+    },
+    "logbook_fan_mode": {
+      "message": "fan mode set to {fan_mode}"
+    },
+    "logbook_preset": {
+      "message": "preset set to {preset_mode}"
+    }
+  },
+  "entity": {
+    "climate": {
+      "hysen2pfc": {
+        "state_attributes": {
+          "hvac_action": {
+            "name": "HVAC action",
+            "state": {
+              "off": "Off",
+              "idle": "Idle",
+              "heating": "Heating",
+              "cooling": "Cooling",
+              "fan": "Fan"
+            }
+          },
+          "fan_mode": {
+            "name": "Fan mode",
+            "state": {
+              "low": "Low",
+              "medium": "Medium",
+              "high": "High",
+              "auto": "Auto"
+            }
+          },
+          "preset_mode": {
+            "name": "Preset",
+            "state": {
+              "Today": "Today",
+              "Workdays": "Workdays",
+              "Sixdays": "Six days",
+              "Fullweek": "Full week"
+            }
+          }
         }
       }
     }

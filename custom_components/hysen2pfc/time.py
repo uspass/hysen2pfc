@@ -25,6 +25,7 @@ import logging
 import voluptuous as vol
 from datetime import time
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_platform
 from homeassistant.components.time import TimeEntity
 from .const import (
@@ -60,22 +61,22 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     platform = entity_platform.async_get_current_platform()
     platform.async_register_entity_service(
         SERVICE_SET_SLOT1_START_TIME,
-        {vol.Required(ATTR_SLOT1_START_TIME): str},
+        {vol.Required(ATTR_SLOT1_START_TIME): cv.time},
         "async_set_slot1_start_time",
     )
     platform.async_register_entity_service(
         SERVICE_SET_SLOT1_STOP_TIME,
-        {vol.Required(ATTR_SLOT1_STOP_TIME): str},
+        {vol.Required(ATTR_SLOT1_STOP_TIME): cv.time},
         "async_set_slot1_stop_time",
     )
     platform.async_register_entity_service(
         SERVICE_SET_SLOT2_START_TIME,
-        {vol.Required(ATTR_SLOT2_START_TIME): str},
+        {vol.Required(ATTR_SLOT2_START_TIME): cv.time},
         "async_set_slot2_start_time",
     )
     platform.async_register_entity_service(
         SERVICE_SET_SLOT2_STOP_TIME,
-        {vol.Required(ATTR_SLOT2_STOP_TIME): str},
+        {vol.Required(ATTR_SLOT2_STOP_TIME): cv.time},
         "async_set_slot2_stop_time",
     )
 
@@ -113,8 +114,7 @@ class HysenSlot1StartTime(HysenEntity, TimeEntity):
         )
 
     async def async_set_slot1_start_time(self, slot1_start_time):
-        hour, minute = map(int, slot1_start_time.split(":"))
-        await self.async_set_value(time(hour, minute))
+        await self.async_set_value(slot1_start_time)
 
 
 class HysenSlot1StopTime(HysenEntity, TimeEntity):
@@ -142,8 +142,7 @@ class HysenSlot1StopTime(HysenEntity, TimeEntity):
         )
 
     async def async_set_slot1_stop_time(self, slot1_stop_time):
-        hour, minute = map(int, slot1_stop_time.split(":"))
-        await self.async_set_value(time(hour, minute))
+        await self.async_set_value(slot1_stop_time)
 
 
 class HysenSlot2StartTime(HysenEntity, TimeEntity):
@@ -171,8 +170,7 @@ class HysenSlot2StartTime(HysenEntity, TimeEntity):
         )
 
     async def async_set_slot2_start_time(self, slot2_start_time):
-        hour, minute = map(int, slot2_start_time.split(":"))
-        await self.async_set_value(time(hour, minute))
+        await self.async_set_value(slot2_start_time)
 
 
 class HysenSlot2StopTime(HysenEntity, TimeEntity):
@@ -200,5 +198,4 @@ class HysenSlot2StopTime(HysenEntity, TimeEntity):
         )
 
     async def async_set_slot2_stop_time(self, slot2_stop_time):
-        hour, minute = map(int, slot2_stop_time.split(":"))
-        await self.async_set_value(time(hour, minute))
+        await self.async_set_value(slot2_stop_time)

@@ -101,7 +101,7 @@ class HysenHysteresisSelect(HysenEntity, SelectEntity):
             None
         """
         _LOGGER.debug("[%s] Setting hysteresis to %s", self._host, option)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_hysteresis",
             self.coordinator.device.set_hysteresis,
             HYSTERESIS_HASS_TO_HYSEN[option],
@@ -168,7 +168,7 @@ class HysenKeyLockSelect(HysenEntity, SelectEntity):
             None
         """
         _LOGGER.debug("[%s] Setting key lock to %s", self._host, option)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_key_lock",
             self.coordinator.device.set_key_lock,
             KEY_LOCK_HASS_TO_HYSEN[option],

@@ -13,17 +13,18 @@ Step 3 — confirm   : Shows detected/entered host and MAC. User can adjust the
                      display name. On confirmation, initialises the device and
                      creates the config entry.
 
-Setup flow (zeroconf)
----------------------
-If the device advertises itself via mDNS, async_step_zeroconf extracts the host
-and MAC directly from the discovery info, then jumps to the confirm step.
-
 Options flow
 ------------
 Hysen2pfcOptionsFlowHandler exposes timeout, poll interval (update_interval),
 clock sync enable (sync_clock) and sync hour (sync_hour). Saving options
 triggers a full config entry reload so that the coordinator and device are
 recreated with the new settings.
+
+Setup flow (zeroconf) — work in progress
+----------------------------------------
+async_step_zeroconf extracts host and MAC from mDNS discovery info, then jumps
+to the confirm step. It is not active yet: manifest.json needs a "zeroconf"
+entry with the device's service type before HA will call it.
 """
 
 import logging
@@ -31,11 +32,10 @@ import binascii
 import socket
 import time as _time
 import voluptuous as vol
-from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from hysen import Hysen2PipeFanCoilDevice
 from homeassistant import config_entries
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import callback
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from .const import (
     DOMAIN,
@@ -170,10 +170,11 @@ class Hysen2pfcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             mac = user_input[CONF_MAC].strip()
-            # Normalize and validate
+            # Normalize and validate: exactly 6 bytes (12 hex digits)
             mac_clean = mac.replace(":", "").replace("-", "").lower()
             try:
-                binascii.unhexlify(mac_clean)
+                if len(binascii.unhexlify(mac_clean)) != 6:
+                    raise binascii.Error("MAC must be 6 bytes")
             except binascii.Error:
                 errors["base"] = "invalid_mac"
                 return self.async_show_form(
@@ -228,7 +229,10 @@ class Hysen2pfcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     sync_clock=DEFAULT_SYNC_CLOCK,
                     sync_hour=DEFAULT_SYNC_HOUR,
                 )
-                _LOGGER.debug("Initialized device at %s (MAC: %s)", host, mac)
+                # The constructor does no I/O; authenticate and read the
+                # status once to verify the device is actually reachable.
+                await self.hass.async_add_executor_job(device.get_device_status)
+                _LOGGER.debug("Connected to device at %s (MAC: %s)", host, mac)
             except Exception as e:
                 _LOGGER.error("Failed to initialize device at %s: %s", host, e)
                 errors["base"] = "cannot_connect"
@@ -261,23 +265,26 @@ class Hysen2pfcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo):
-        """Handle zeroconf discovery of a Hysen device."""
+        """Handle zeroconf discovery of a Hysen device (work in progress).
+
+        Not triggered until manifest.json declares a "zeroconf" matcher.
+        """
         host = discovery_info.host
         mac = discovery_info.properties.get("mac", "").replace(":", "").lower()
         if not mac:
             return self.async_abort(reason="no_mac")
 
         try:
-            binascii.unhexlify(mac)
+            if len(binascii.unhexlify(mac)) != 6:
+                raise binascii.Error("MAC must be 6 bytes")
         except binascii.Error as e:
             _LOGGER.error("Invalid MAC address from zeroconf %s: %s", mac, e)
             return self.async_abort(reason="invalid_mac")
 
         mac_colon = ":".join(mac[i:i+2] for i in range(0, 12, 2))
 
-        for entry in self._async_current_entries():
-            if entry.data.get(CONF_MAC) == mac_colon:
-                return self.async_abort(reason="already_configured")
+        await self.async_set_unique_id(mac_colon)
+        self._abort_if_unique_id_configured(updates={CONF_HOST: host})
 
         self._discovered_device = {
             CONF_HOST: host,
@@ -285,24 +292,18 @@ class Hysen2pfcConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             CONF_NAME: discovery_info.name or DEFAULT_NAME,
             CONF_TIMEOUT: DEFAULT_TIMEOUT,
         }
-
-        await self.async_set_unique_id(mac_colon)
-        self._abort_if_unique_id_configured()
         return await self.async_step_confirm()
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
         """Get the options flow handler."""
-        return Hysen2pfcOptionsFlowHandler(config_entry)
+        return Hysen2pfcOptionsFlowHandler()
 
 
 class Hysen2pfcOptionsFlowHandler(config_entries.OptionsFlow):
     """Handle options flow for Hysen 2 Pipe Fan Coil Controller."""
 
-    def __init__(self, config_entry: config_entries.ConfigEntry):
-        """Initialize the options flow handler."""
-        self.config_entry = config_entry
 
     async def async_step_init(self, user_input: Optional[Dict[str, Any]] = None):
         """Manage device options configuration."""

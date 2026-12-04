@@ -34,18 +34,19 @@ from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 from hysen import Hysen2PipeFanCoilDevice
 from .const import (
     DOMAIN,
     PLATFORMS,
-    CONF_HOST, 
-    CONF_MAC, 
-    CONF_NAME, 
+    CONF_HOST,
+    CONF_MAC,
+    CONF_NAME,
     CONF_TIMEOUT,
     CONF_SYNC_CLOCK,
     CONF_SYNC_HOUR,
     CONF_UPDATE_INTERVAL,
-    DEFAULT_NAME, 
+    DEFAULT_NAME,
     DEFAULT_TIMEOUT,
     DEFAULT_MIN_TEMP,
     DEFAULT_MAX_TEMP,
@@ -59,12 +60,9 @@ from .const import (
     ATTR_PRESET_MODE,
     ATTR_MIN_TEMP,
     ATTR_MAX_TEMP,
-    HVAC_MODES,
     HVAC_MODES_NO_FAN,
     FAN_AUTO,
-    FAN_MODES,
     FAN_MODES_MANUAL,
-    PRESET_MODES,
     SERVICE_SET_TEMPERATURE,
     SERVICE_SET_HVAC_MODE,
     SERVICE_SET_FAN_MODE,
@@ -72,8 +70,24 @@ from .const import (
     HVACMode,
 )
 from .coordinator import HysenCoordinator
+from .messages import async_preload_logbook_translations
 
 _LOGGER = logging.getLogger(__name__)
+
+# Config-entry-only integration (no YAML configuration).
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+def _is_hysen_climate(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return True if entity_id is a climate entity created by this integration.
+
+    Prevents the custom hysen2pfc.* services from being forwarded to
+    climate entities that belong to other integrations.
+    """
+    if not entity_id.startswith("climate."):
+        return False
+    entry = er.async_get(hass).async_get(entity_id)
+    return entry is not None and entry.platform == DOMAIN
 
 async def async_setup(hass: HomeAssistant, config: dict):
     """Set up the Hysen2pfc integration.
@@ -131,6 +145,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     coordinator = HysenCoordinator(hass, device, host, entry, update_interval=update_interval)
     await coordinator.async_config_entry_first_refresh()
 
+    # Cache the translations used to render Activity/logbook entries
+    # (logbook.py reads them synchronously from HA's translation cache).
+    await async_preload_logbook_translations(hass)
+
     hass.data[DOMAIN][entry.entry_id] = {
         "host": host,
         "mac": mac,
@@ -182,6 +200,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"Missing or invalid entity_id ({entity_ids})",
                 translation_domain=DOMAIN,
                 translation_key="missing_or_invalid_entity_id",
+                translation_placeholders={"entity_ids": str(entity_ids)},
             )
         if hvac_mode is None:
             _LOGGER.error("Missing or invalid hvac_mode: (%s)", 
@@ -190,6 +209,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"Missing or invalid hvac_mode {hvac_mode}",
                 translation_domain=DOMAIN,
                 translation_key="missing_or_invalid_hvac_mode",
+                translation_placeholders={"hvac_mode": str(hvac_mode)},
             )
 
         # Ensure entity_ids is a list
@@ -202,6 +222,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"entity_id must be a string or list of strings, got {entity_ids}",
                 translation_domain=DOMAIN,
                 translation_key="invalid_entity_id_type",
+                translation_placeholders={"entity_ids": str(entity_ids)},
             )
         
         # Validate each entity_id
@@ -210,8 +231,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             if not isinstance(entity_id, str):
                 _LOGGER.error("Invalid entity_id: %s is not a string (type: %s)", entity_id, type(entity_id))
                 continue
-            if not entity_id.startswith("climate."):
-                _LOGGER.error("Invalid entity_id: %s does not belong to climate domain", entity_id)
+            if not _is_hysen_climate(hass, entity_id):
+                _LOGGER.error("Invalid entity_id: %s is not a %s climate entity", entity_id, DOMAIN)
                 continue
 
             # Check fan mode for fan_only HVAC mode
@@ -226,6 +247,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                         f"HVAC mode {hvac_mode} is not allowed when fan mode is auto. Set fan mode to low, medium, or high first.",
                         translation_domain=DOMAIN,
                         translation_key="fan_only_with_auto_fan",
+                        translation_placeholders={"hvac_mode": str(hvac_mode)},
                     )
 
             valid_entity_ids.append(entity_id)
@@ -245,7 +267,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                     'climate',
                     SERVICE_SET_HVAC_MODE,
                     {'entity_id': entity_id, 'hvac_mode': hvac_mode},
-                    context=service_call.context
+                    context=service_call.context,
+                    blocking=True,
                 )
                 _LOGGER.debug("Called climate.set_hvac_mode for %s with hvac_mode %s", entity_id, hvac_mode)
             except Exception as e:
@@ -304,6 +327,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"Missing or invalid entity_id ({entity_ids})",
                 translation_domain=DOMAIN,
                 translation_key="missing_or_invalid_entity_id",
+                translation_placeholders={"entity_ids": str(entity_ids)},
             )
         if temperature is None:
             _LOGGER.error("Missing or invalid temperature (%s)", 
@@ -312,6 +336,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"Missing or invalid temperature ({temperature})",
                 translation_domain=DOMAIN,
                 translation_key="missing_or_invalid_temperature",
+                translation_placeholders={"temperature": str(temperature)},
             )
         
         # Ensure entity_ids is a list
@@ -324,6 +349,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"entity_id must be a string or list of strings, got {entity_ids}",
                 translation_domain=DOMAIN,
                 translation_key="invalid_entity_id_type",
+                translation_placeholders={"entity_ids": str(entity_ids)},
             )
         
         # Validate each entity_id and temperature
@@ -332,8 +358,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             if not isinstance(entity_id, str):
                 _LOGGER.error("Invalid entity_id: %s is not a string (type: %s)", entity_id, type(entity_id))
                 continue
-            if not entity_id.startswith("climate."):
-                _LOGGER.error("Invalid entity_id: %s does not belong to climate domain", entity_id)
+            if not _is_hysen_climate(hass, entity_id):
+                _LOGGER.error("Invalid entity_id: %s is not a %s climate entity", entity_id, DOMAIN)
                 continue
 
             # Check temperature range
@@ -354,6 +380,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                         f"Temperature {temp_value} is out of range for {entity_id}. Valid range is {min_temp} to {max_temp}.",
                         translation_domain=DOMAIN,
                         translation_key="temperature_out_of_range",
+                        translation_placeholders={
+                            "temperature": str(temp_value),
+                            "entity_id": entity_id,
+                            "min_temp": str(min_temp),
+                            "max_temp": str(max_temp),
+                        },
                     )
                 valid_entity_ids.append(entity_id)
             except (TypeError, ValueError):
@@ -362,6 +394,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                     f"Invalid temperature type: {temperature} (expected a number)",
                     translation_domain=DOMAIN,
                     translation_key="invalid_temperature_type",
+                    translation_placeholders={"temperature": str(temperature)},
                 )
         
         if not valid_entity_ids:
@@ -379,7 +412,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                     'climate',
                     SERVICE_SET_TEMPERATURE,
                     {'entity_id': entity_id, 'temperature': temp_value},
-                    context=service_call.context
+                    context=service_call.context,
+                    blocking=True,
                 )
                 _LOGGER.debug("Called climate.set_temperature for %s with temperature %s", entity_id, temperature)
             except Exception as e:
@@ -438,6 +472,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"Missing or invalid entity_id ({entity_ids})",
                 translation_domain=DOMAIN,
                 translation_key="missing_or_invalid_entity_id",
+                translation_placeholders={"entity_ids": str(entity_ids)},
             )
         if fan_mode is None:
             _LOGGER.error("Missing or invalid fan_mode (%s)", 
@@ -446,6 +481,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"Missing or invalid fan_mode: {fan_mode}",
                 translation_domain=DOMAIN,
                 translation_key="missing_or_invalid_fan_mode",
+                translation_placeholders={"fan_mode": str(fan_mode)},
             )
 
         # Ensure entity_ids is a list
@@ -458,6 +494,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"entity_id must be a string or list of strings, got {entity_ids}",
                 translation_domain=DOMAIN,
                 translation_key="invalid_entity_id_type",
+                translation_placeholders={"entity_ids": str(entity_ids)},
             )
 
         # Validate each entity_id
@@ -466,8 +503,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             if not isinstance(entity_id, str):
                 _LOGGER.error("Invalid entity_id: %s is not a string (type: %s)", entity_id, type(entity_id))
                 continue
-            if not entity_id.startswith("climate."):
-                _LOGGER.error("Invalid entity_id: %s does not belong to climate domain", entity_id)
+            if not _is_hysen_climate(hass, entity_id):
+                _LOGGER.error("Invalid entity_id: %s is not a %s climate entity", entity_id, DOMAIN)
                 continue
 
             # Check HVAC mode for auto fan mode
@@ -482,6 +519,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                         f"fan mode {fan_mode} is not allowed when HVAC mode is fan_only. Set HVAC mode to off, heat, or cool first.",
                         translation_domain=DOMAIN,
                         translation_key="auto_fan_with_fan_only",
+                        translation_placeholders={"fan_mode": str(fan_mode)},
                     )
 
             valid_entity_ids.append(entity_id)
@@ -501,7 +539,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                     'climate',
                     SERVICE_SET_FAN_MODE,
                     {'entity_id': entity_id, 'fan_mode': fan_mode},
-                    context=service_call.context
+                    context=service_call.context,
+                    blocking=True,
                 )
                 _LOGGER.debug("Called climate.set_fan_mode for %s with fan_mode %s", entity_id, fan_mode)
             except Exception as e:
@@ -562,6 +601,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"Missing or invalid entity_id ({entity_ids})",
                 translation_domain=DOMAIN,
                 translation_key="missing_or_invalid_entity_id",
+                translation_placeholders={"entity_ids": str(entity_ids)},
             )
         if preset_mode is None:
             _LOGGER.error("Missing or invalid preset_mode (%s)", 
@@ -570,6 +610,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"Missing or invalid preset_mode ({preset_mode})",
                 translation_domain=DOMAIN,
                 translation_key="missing_or_invalid_preset_mode",
+                translation_placeholders={"preset_mode": str(preset_mode)},
             )
         
         # Ensure entity_ids is a list
@@ -582,6 +623,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                 f"entity_id must be a string or list of strings, got {entity_ids}",
                 translation_domain=DOMAIN,
                 translation_key="invalid_entity_id_type",
+                translation_placeholders={"entity_ids": str(entity_ids)},
             )
         
         # Validate each entity_id
@@ -590,8 +632,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             if not isinstance(entity_id, str):
                 _LOGGER.error("Invalid entity_id: %s is not a string (type: %s)", entity_id, type(entity_id))
                 continue
-            if not entity_id.startswith("climate."):
-                _LOGGER.error("Invalid entity_id: %s does not belong to climate domain", entity_id)
+            if not _is_hysen_climate(hass, entity_id):
+                _LOGGER.error("Invalid entity_id: %s is not a %s climate entity", entity_id, DOMAIN)
                 continue
             valid_entity_ids.append(entity_id)
         
@@ -610,7 +652,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
                     'climate',
                     SERVICE_SET_PRESET_MODE,
                     {'entity_id': entity_id, 'preset_mode': preset_mode},
-                    context=service_call.context
+                    context=service_call.context,
+                    blocking=True,
                 )
                 _LOGGER.debug("Called climate.set_preset_mode for %s with preset %s", entity_id, preset_mode)
             except Exception as e:
