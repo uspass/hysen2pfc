@@ -1,6 +1,7 @@
 {
   "config": {
     "error": {
+      "invalid_host": "Adresă IP nevalidă. Introduceți adresa IPv4 a dispozitivului (ex.: 192.168.1.50).",
       "invalid_mac": "Format de adresă MAC nevalid. Furnizați o adresă MAC hexazecimală validă de 12 caractere (ex.: '00:1A:2B:3C:4D:5E').",
       "device_already_configured": "Un dispozitiv cu această adresă MAC este deja configurat.",
       "unknown": "A apărut o eroare neașteptată în timpul configurării.",
