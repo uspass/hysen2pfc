@@ -19,7 +19,7 @@ with the integration's own climate strings:
 
     "entity": {"climate": {"hysen2pfc": {"state_attributes": {
         "fan_mode": {"state": {"low": "...", ...}},
-        "preset_mode": {"state": {"Today": "...", ...}}}}}}
+        "preset_mode": {"state": {"today": "...", ...}}}}}}
 
 falling back to Home Assistant's climate translations, then the raw value.
 """

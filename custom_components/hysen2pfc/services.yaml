@@ -66,16 +66,20 @@ set_preset_mode:
   fields:
     preset_mode:
       name: Preset mode
-      description: The preset mode to set (Today, Workdays, Sixdays, or Fullweek).
+      description: The preset mode to set (today, workdays, sixdays or fullweek).
       required: true
-      example: "Today"
+      example: "today"
       selector:
         select:
           options:
-            - "Today"
-            - "Workdays"
-            - "Sixdays"
-            - "Fullweek"
+            - label: "Today"
+              value: "today"
+            - label: "Workdays"
+              value: "workdays"
+            - label: "Six days"
+              value: "sixdays"
+            - label: "Full week"
+              value: "fullweek"
 
 set_temperature:
   name: Set temperature

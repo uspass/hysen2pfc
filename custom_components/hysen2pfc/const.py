@@ -203,10 +203,10 @@ FAN_MODES_MANUAL = [FAN_LOW, FAN_MEDIUM, FAN_HIGH]  # Auto excluded in fan-only 
 # Preset (schedule) values
 # ---------------------------------------------------------------------------
 
-PRESET_TODAY = "Today"
-PRESET_WORKDAYS = "Workdays"
-PRESET_SIXDAYS = "Sixdays"
-PRESET_FULLWEEK = "Fullweek"
+PRESET_TODAY = "today"
+PRESET_WORKDAYS = "workdays"
+PRESET_SIXDAYS = "sixdays"
+PRESET_FULLWEEK = "fullweek"
 PRESET_MODES = [PRESET_TODAY, PRESET_WORKDAYS, PRESET_SIXDAYS, PRESET_FULLWEEK]
 
 # ---------------------------------------------------------------------------

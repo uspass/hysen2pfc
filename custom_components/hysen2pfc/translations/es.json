@@ -88,7 +88,7 @@
       "fields": {
         "preset_mode": {
           "name": "Modo predefinido",
-          "description": "Modo: 'Today', 'Workdays', 'Sixdays' o 'Fullweek'."
+          "description": "Modo: 'today', 'workdays', 'sixdays' o 'fullweek'."
         }
       }
     },
@@ -377,10 +377,10 @@
           "preset_mode": {
             "name": "Preajuste",
             "state": {
-              "Today": "Hoy",
-              "Workdays": "Días laborables",
-              "Sixdays": "Seis días",
-              "Fullweek": "Semana completa"
+              "today": "Hoy",
+              "workdays": "Días laborables",
+              "sixdays": "Seis días",
+              "fullweek": "Semana completa"
             }
           }
         }

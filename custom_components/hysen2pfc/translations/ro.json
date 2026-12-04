@@ -88,7 +88,7 @@
       "fields": {
         "preset_mode": {
           "name": "Mod presetat",
-          "description": "Mod: 'Today', 'Workdays', 'Sixdays' sau 'Fullweek'."
+          "description": "Mod: 'today', 'workdays', 'sixdays' sau 'fullweek'."
         }
       }
     },
@@ -377,10 +377,10 @@
           "preset_mode": {
             "name": "Program",
             "state": {
-              "Today": "Azi",
-              "Workdays": "Zile lucrătoare",
-              "Sixdays": "Șase zile",
-              "Fullweek": "Toată săptămâna"
+              "today": "Azi",
+              "workdays": "Zile lucrătoare",
+              "sixdays": "Șase zile",
+              "fullweek": "Toată săptămâna"
             }
           }
         }
