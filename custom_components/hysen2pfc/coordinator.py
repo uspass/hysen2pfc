@@ -253,6 +253,11 @@ class HysenCoordinator(DataUpdateCoordinator):
 
             except Exception as exc:
                 last_exc = exc
+                # The hysen library authenticates only once (_authenticated
+                # is never reset). After a device reboot/power loss the old
+                # session key is invalid and every request fails until HA
+                # reloads the entry. Force a fresh auth() on the next attempt.
+                self.device._authenticated = False
                 if attempt < _RETRY_COUNT:
                     delay = _RETRY_DELAY * (attempt + 1)
                     _LOGGER.warning(

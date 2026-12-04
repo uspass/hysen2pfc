@@ -264,6 +264,7 @@ class HysenMaxTempNumber(HysenEntity, NumberEntity):
                 f"Cannot set max temperature in {hvac_mode} mode",
                 translation_domain=DOMAIN,
                 translation_key="invalid_hvac_mode_for_temp",
+                translation_placeholders={"hvac_mode": str(hvac_mode)},
             )
 
     async def async_set_max_temp(self, max_temp):
@@ -391,6 +392,7 @@ class HysenMinTempNumber(HysenEntity, NumberEntity):
                 f"Cannot set min temperature in {hvac_mode} mode",
                 translation_domain=DOMAIN,
                 translation_key="invalid_hvac_mode_for_temp",
+                translation_placeholders={"hvac_mode": str(hvac_mode)},
             )
 
     async def async_set_min_temp(self, min_temp):

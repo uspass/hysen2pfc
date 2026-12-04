@@ -94,8 +94,13 @@ class HysenClimate(HysenEntity, ClimateEntity):
         super().__init__(device_data["coordinator"], device_data)
         self._attr_unique_id = f"{device_data['mac']}_climate"
         self._attr_name = device_data["name"]
+        # Lets translations/*.json ("entity" -> "climate" -> "hysen2pfc")
+        # translate hvac_action, fan_mode and preset_mode values in the UI.
+        # The integration ships its own strings because HA core's climate
+        # translations are incomplete in some languages (e.g. Romanian).
+        self._attr_translation_key = DOMAIN
         self._attr_precision = PRECISION_WHOLE
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
+        self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
         self._attr_target_temperature_step = DEFAULT_TARGET_TEMP_STEP
         self._attr_preset_modes = PRESET_MODES
         self._host = device_data["host"]
@@ -116,8 +121,8 @@ class HysenClimate(HysenEntity, ClimateEntity):
         self._attr_fan_modes            = data.get(DATA_KEY_FAN_MODES)
         self._attr_hvac_action          = data.get(DATA_KEY_HVAC_ACTION)
         self._attr_preset_mode          = data.get(DATA_KEY_PRESET_MODE)
-        self._attr_target_temperature   = data.get(DATA_KEY_TARGET_TEMP)
-        self._attr_current_temperature  = data.get(DATA_KEY_CURRENT_TEMP)
+        self._attr_native_target_temperature = data.get(DATA_KEY_TARGET_TEMP)
+        self._attr_native_current_temperature = data.get(DATA_KEY_CURRENT_TEMP)
         self._attr_min_temp             = data.get(DATA_KEY_MIN_TEMP)
         self._attr_max_temp             = data.get(DATA_KEY_MAX_TEMP)
         self._attr_valve_state          = data.get(DATA_KEY_VALVE_STATE)
@@ -156,8 +161,8 @@ class HysenClimate(HysenEntity, ClimateEntity):
         return self._attr_precision
 
     @property
-    def temperature_unit(self):
-        return self._attr_temperature_unit
+    def native_temperature_unit(self):
+        return self._attr_native_temperature_unit
 
     @property
     def hvac_mode(self):
@@ -172,12 +177,12 @@ class HysenClimate(HysenEntity, ClimateEntity):
         return self._attr_hvac_action
 
     @property
-    def current_temperature(self):
-        return self._attr_current_temperature
+    def native_current_temperature(self):
+        return self._attr_native_current_temperature
 
     @property
-    def target_temperature(self):
-        return self._attr_target_temperature
+    def native_target_temperature(self):
+        return self._attr_native_target_temperature
 
     @property
     def target_temperature_step(self):
@@ -279,6 +284,11 @@ class HysenClimate(HysenEntity, ClimateEntity):
                 f"Valid range is {self._attr_min_temp} to {self._attr_max_temp}.",
                 translation_domain=DOMAIN,
                 translation_key="invalid_temperature",
+                translation_placeholders={
+                    "temperature": str(temperature),
+                    "min_temp": str(self._attr_min_temp),
+                    "max_temp": str(self._attr_max_temp),
+                },
             )
 
         _LOGGER.debug("[%s] Setting target temperature to %s", self._host, temperature)
@@ -286,6 +296,9 @@ class HysenClimate(HysenEntity, ClimateEntity):
             "Error in set_target_temp",
             self.coordinator.device.set_target_temp,
             temperature,
+            log_key="logbook_target_temperature",
+            log_placeholders={"temperature": str(temperature)},
+            log_message=f"target temperature set to {temperature} °C",
         )
 
     async def async_set_hvac_mode(self, hvac_mode):
@@ -299,6 +312,7 @@ class HysenClimate(HysenEntity, ClimateEntity):
                 "Set fan mode to low, medium, or high first.",
                 translation_domain=DOMAIN,
                 translation_key="fan_only_with_auto_fan",
+                translation_placeholders={"hvac_mode": str(hvac_mode)},
             )
         if hvac_mode not in valid_modes:
             _LOGGER.error("[%s] HVAC mode %s not valid. Valid: %s",
@@ -307,6 +321,10 @@ class HysenClimate(HysenEntity, ClimateEntity):
                 f"Invalid HVAC mode: {hvac_mode}. Valid modes are: {valid_modes}.",
                 translation_domain=DOMAIN,
                 translation_key="invalid_hvac_mode",
+                translation_placeholders={
+                    "hvac_mode": str(hvac_mode),
+                    "valid_modes": ", ".join(valid_modes),
+                },
             )
 
         _LOGGER.debug("[%s] Setting HVAC mode to %s", self._host, hvac_mode)
@@ -342,6 +360,7 @@ class HysenClimate(HysenEntity, ClimateEntity):
                 "Set HVAC mode to off, heat, or cool first.",
                 translation_domain=DOMAIN,
                 translation_key="auto_fan_with_fan_only",
+                translation_placeholders={"fan_mode": str(fan_mode)},
             )
         if fan_mode not in valid_modes:
             _LOGGER.error("[%s] Fan mode %s not valid. Valid: %s",
@@ -350,12 +369,19 @@ class HysenClimate(HysenEntity, ClimateEntity):
                 f"Invalid fan mode: {fan_mode}. Valid fan modes are: {valid_modes}.",
                 translation_domain=DOMAIN,
                 translation_key="invalid_fan_mode",
+                translation_placeholders={
+                    "fan_mode": str(fan_mode),
+                    "valid_modes": ", ".join(valid_modes),
+                },
             )
         _LOGGER.debug("[%s] Setting fan mode to %s", self._host, fan_mode)
         await self._async_try_command(
             "Error in set_fan_mode",
             self.coordinator.device.set_fan_mode,
             FAN_HASS_TO_HYSEN[fan_mode],
+            log_key="logbook_fan_mode",
+            log_placeholders={"fan_mode": str(fan_mode)},
+            log_message=f"fan mode set to {fan_mode}",
         )
 
     async def async_set_preset_mode(self, preset_mode):
@@ -369,9 +395,16 @@ class HysenClimate(HysenEntity, ClimateEntity):
                 f"Invalid preset mode: {preset_mode}. Valid modes are: {valid_modes}.",
                 translation_domain=DOMAIN,
                 translation_key="invalid_preset_mode",
+                translation_placeholders={
+                    "preset_mode": str(preset_mode),
+                    "valid_modes": ", ".join(valid_modes),
+                },
             )
         await self._async_try_command(
             "Error in set_weekly_schedule",
             self.coordinator.device.set_weekly_schedule,
             PRESET_HASS_TO_HYSEN[preset_mode],
+            log_key="logbook_preset",
+            log_placeholders={"preset_mode": str(preset_mode)},
+            log_message=f"preset set to {preset_mode}",
         )

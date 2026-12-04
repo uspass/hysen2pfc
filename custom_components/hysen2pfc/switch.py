@@ -146,7 +146,7 @@ class HysenFanControlSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning on fan control", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_fan_control",
             self.coordinator.device.set_fan_control,
             FAN_CONTROL_HASS_TO_HYSEN[STATE_ON],
@@ -162,7 +162,7 @@ class HysenFanControlSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning off fan control", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_fan_control",
             self.coordinator.device.set_fan_control,
             FAN_CONTROL_HASS_TO_HYSEN[STATE_OFF],
@@ -178,7 +178,7 @@ class HysenFanControlSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Setting fan control to %s", self._host, fan_control)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_fan_control",
             self.coordinator.device.set_fan_control,
             FAN_CONTROL_HASS_TO_HYSEN[fan_control],
@@ -228,7 +228,7 @@ class HysenFrostProtectionSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning on frost protection", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_frost_protection",
             self.coordinator.device.set_frost_protection,
             FROST_PROTECTION_HASS_TO_HYSEN[STATE_ON],
@@ -244,7 +244,7 @@ class HysenFrostProtectionSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning off frost protection", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_frost_protection",
             self.coordinator.device.set_frost_protection,
             FROST_PROTECTION_HASS_TO_HYSEN[STATE_OFF],
@@ -260,7 +260,7 @@ class HysenFrostProtectionSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Setting frost protection to %s", self._host, frost_protection)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_frost_protection",
             self.coordinator.device.set_frost_protection,
             FROST_PROTECTION_HASS_TO_HYSEN[frost_protection],
@@ -310,7 +310,7 @@ class HysenSlot1StartEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning on slot 1 start", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             SLOT_ENABLED_HASS_TO_HYSEN[True],
@@ -333,7 +333,7 @@ class HysenSlot1StartEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning off slot 1 start", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             SLOT_ENABLED_HASS_TO_HYSEN[False],
@@ -356,7 +356,7 @@ class HysenSlot1StartEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Setting slot 1 start enable to %s", self._host, slot1_start_enable)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             SLOT_ENABLED_HASS_TO_HYSEN[slot1_start_enable == STATE_ON],
@@ -413,7 +413,7 @@ class HysenSlot1StopEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning on slot 1 stop", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,
@@ -436,7 +436,7 @@ class HysenSlot1StopEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning off slot 1 stop", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,
@@ -459,7 +459,7 @@ class HysenSlot1StopEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Setting slot 1 stop enable to %s", self._host, slot1_stop_enable)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,
@@ -516,7 +516,7 @@ class HysenSlot2StartEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning on slot 2 start", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,
@@ -539,7 +539,7 @@ class HysenSlot2StartEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning off slot 2 start", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,
@@ -562,7 +562,7 @@ class HysenSlot2StartEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Setting slot 2 start enable to %s", self._host, slot2_start_enable)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,
@@ -619,7 +619,7 @@ class HysenSlot2StopEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning on slot 2 stop", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,
@@ -642,7 +642,7 @@ class HysenSlot2StopEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Turning off slot 2 stop", self._host)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,
@@ -665,7 +665,7 @@ class HysenSlot2StopEnableSwitch(HysenEntity, SwitchEntity):
             None
         """
         _LOGGER.debug("[%s] Setting slot 2 stop enable to %s", self._host, slot2_stop_enable)
-        success = await self._async_try_command(
+        await self._async_try_command(
             "Error in set_daily_schedule",
             self.coordinator.device.set_daily_schedule,
             None,

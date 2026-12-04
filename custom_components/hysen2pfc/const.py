@@ -76,6 +76,11 @@ from homeassistant.components.climate.const import (
 
 DOMAIN = "hysen2pfc"
 
+# Fired after a successful device command whose effect is not visible as an
+# entity state change (e.g. climate target temperature, fan mode, preset).
+# Described in logbook.py so it shows up in the Activity / logbook.
+EVENT_COMMAND = f"{DOMAIN}_command"
+
 # HA platform types this integration registers
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -178,6 +183,17 @@ HVAC_MODES_NO_FAN = [HVACMode.OFF, HVACMode.COOL, HVACMode.HEAT]  # FAN_ONLY exc
 HVAC_MODES_COOL = [HVACMode.COOL]      # Shown when device is off in cooling mode
 HVAC_MODES_HEAT = [HVACMode.HEAT]      # Shown when device is off in heating mode
 HVAC_MODES_FAN_ONLY = [HVACMode.FAN_ONLY]  # Shown when device is off in fan-only mode
+
+# Device weekday number (HYSEN2PFC_WEEKDAY_MONDAY = 1 … SUNDAY = 7) -> name
+WEEKDAY_MAP = {
+    HYSEN2PFC_WEEKDAY_MONDAY: "Monday",
+    HYSEN2PFC_WEEKDAY_MONDAY + 1: "Tuesday",
+    HYSEN2PFC_WEEKDAY_MONDAY + 2: "Wednesday",
+    HYSEN2PFC_WEEKDAY_MONDAY + 3: "Thursday",
+    HYSEN2PFC_WEEKDAY_MONDAY + 4: "Friday",
+    HYSEN2PFC_WEEKDAY_MONDAY + 5: "Saturday",
+    HYSEN2PFC_WEEKDAY_SUNDAY: "Sunday",
+}
 
 # Fan mode lists
 FAN_MODES = [FAN_LOW, FAN_MEDIUM, FAN_HIGH, FAN_AUTO]

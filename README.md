@@ -6,10 +6,10 @@ This Home Assistant integration provides support for the Hysen HY03AC-1-Wifi 2 P
 
 - **Climate Control**: Supports HVAC modes (`heat`, `cool`, `fan_only`, `off`), fan modes (`low`, `medium`, `high`, `auto`), and temperature settings (10–40°C).
 - **Binary Sensor**: Monitors valve state (`open` or `closed`).
-- **Button**: Synchronizes the device time to the current system time, including seconds.
+- **Button**: Synchronizes the device time to the current system time, including seconds. The device clock (time and weekday) is shown as attributes of this button.
 - **Number**: Adjusts temperature calibration (-5.0 to 5.0°C) and dynamic min/max temperatures based on HVAC mode.
 - **Select**: Configures hysteresis (0.5°C or 1.0°C) and key lock (Unlocked, Locked Except Power, Locked).
-- **Sensor**: Monitors room temperature, firmware version, valve on duration, and device time/weekday.
+- **Sensor**: Monitors room temperature, firmware version and valve on duration.
 - **Switch**: Controls fan enable/disable, frost protection, and schedule slot enable states.
 - **Time**: Sets start/stop times for two programmable schedule slots.
 - **Advanced Features**:
@@ -59,10 +59,10 @@ hysen2pfc:
 
 - **Climate**: Main entity for controlling HVAC modes, fan modes, temperature, and presets.
 - **Binary Sensor**: Valve state sensor (`open` or `closed`).
-- **Button**: Device time synchronization to current system time.
+- **Button**: Device time synchronization to current system time; device clock exposed as attributes (`device_time`, `hour`, `minute`, `second`, `weekday`, `weekday_name`).
 - **Number**: Temperature calibration and dynamic min/max temperature settings based on HVAC mode.
 - **Select**: Key lock and hysteresis settings.
-- **Sensor**: Room temperature, firmware version, valve on duration, and device time/weekday.
+- **Sensor**: Room temperature, firmware version and valve on duration.
 - **Switch**: Fan control, frost protection, and schedule slot enable states.
 - **Time**: Scheduling slots for start/stop times.
 
@@ -116,12 +116,15 @@ To fully leverage the integration's features, you can add Lovelace cards for the
   ```
 
 - **Entities Card for Sensors and Button**:
-  Monitor sensor values (e.g., valve on duration, device time) and trigger the time synchronization button.
+  Monitor sensor values (e.g., valve on duration, device clock) and trigger the time synchronization button.
   ```yaml
   type: entities
   entities:
     - entity: sensor.living_room_hysen_time_valve_on
-    - entity: sensor.living_room_hysen_device_time
+    - type: attribute
+      entity: button.living_room_hysen_device_time_now
+      attribute: device_time
+      name: Device Time
     - entity: button.living_room_hysen_device_time_now
   title: Hysen Sensors
   ```
