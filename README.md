@@ -264,6 +264,12 @@ Report bugs or request features via the [GitHub Issues page](https://github.com/
 
 This integration is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
+## Trademarks
+
+Hysen® and the Hysen logos are registered trademarks of their respective owner. The logo images in `custom_components/hysen2pfc/brand/` are used solely to identify the supported devices in the Home Assistant UI and remain the property of their owner; they are **not** covered by this project's MIT License.
+
+This is an independent, community-developed project. It is not affiliated with, endorsed by or sponsored by Hysen.
+
 ## Credits
 
 Developed by [@uspass](https://github.com/uspass). Thanks to the Home Assistant community for their support and contributions.
